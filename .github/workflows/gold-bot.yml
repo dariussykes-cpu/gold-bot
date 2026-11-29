@@ -1,8 +1,10 @@
 # Gold paper bot: runs every weekday on GitHub's servers, so the laptop can be off.
 # PAPER TRADING ONLY. The bot is hard-coded to https://paper-api.alpaca.markets.
 #
-# Start time: 10:45 UTC = 06:45 AST all year
-#   = 05:45 ET in winter / 06:45 ET in summer, before the 07:00 ET London window.
+# GitHub can start scheduled runs late (27 Nov 2026: 9 hours late), so there are
+# several start times from 10:20 to 11:50 UTC (06:20 to 07:50 AST). The first one that
+# GitHub actually starts runs the day; the rest see today's log and stop straight away.
+# London window opens 07:00 ET = 12:00 UTC in winter / 11:00 UTC in summer.
 # The bot exits itself on market holidays and finishes by about 11:00 ET.
 # After each run it saves journal.csv, state.json and logs/ back into this repository.
 
@@ -10,7 +12,8 @@ name: Gold paper bot
 
 on:
   schedule:
-    - cron: "45 10 * * 1-5"
+    - cron: "20,30,40,50 10 * * 1-5"
+    - cron: "0,10,20,30,40,50 11 * * 1-5"
   workflow_dispatch:
     inputs:
       mode:
@@ -30,9 +33,11 @@ concurrency:
 jobs:
   trade:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # latest commit, so a queued run sees the log an earlier run saved
 
       - uses: actions/setup-python@v5
         with:
@@ -43,8 +48,11 @@ jobs:
           ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: |
+          TODAY=$(TZ=America/New_York date +%F)
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.mode }}" = "check" ]; then
             python gold_bot.py --check
+          elif [ "${{ github.event_name }}" = "schedule" ] && [ -f "logs/$TODAY.log" ]; then
+            echo "Already ran today ($TODAY). Nothing to do."
           else
             python gold_bot.py
           fi
