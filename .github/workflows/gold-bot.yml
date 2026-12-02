@@ -1,27 +1,29 @@
 # Gold paper bot: runs every weekday on GitHub's servers, so the laptop can be off.
 # PAPER TRADING ONLY. The bot is hard-coded to https://paper-api.alpaca.markets.
 #
-# GitHub can start scheduled runs late (27 Nov 2026: 9 hours late), so there are
-# several start times from 10:20 to 11:50 UTC (06:20 to 07:50 AST). The first one that
-# GitHub actually starts runs the day; the rest see today's log and stop straight away.
-# London window opens 07:00 ET = 12:00 UTC in winter / 11:00 UTC in summer.
+# Started by an outside timer (cron-job.org) at 06:45 AST every weekday, which calls
+# GitHub's "run workflow" API with mode=run. GitHub's own scheduler was dropped on
+# 2 Dec 2026 because it fired hours late or not at all (27 Nov to 2 Dec).
+# London window opens 07:00 ET = 08:00 AST in winter / 07:00 AST in summer.
 # The bot exits itself on market holidays and finishes by about 11:00 ET.
 # After each run it saves journal.csv, state.json and logs/ back into this repository.
+#
+# Modes:
+#   check = test the connection only
+#   run   = today's full routine (skipped if today's log already exists, so a repeat call can't double-trade)
+#   force = today's full routine even if today's log exists (manual use only)
 
 name: Gold paper bot
 
 on:
-  schedule:
-    - cron: "20,30,40,50 10 * * 1-5"
-    - cron: "0,10,20,30,40,50 11 * * 1-5"
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = test the connection only, run = today's full routine"
+        description: "check = test the connection, run = today's routine, force = run even if today already ran"
         required: true
         default: check
         type: choice
-        options: [check, run]
+        options: [check, run, force]
 
 permissions:
   contents: write
@@ -49,9 +51,14 @@ jobs:
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: |
           TODAY=$(TZ=America/New_York date +%F)
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.mode }}" = "check" ]; then
+          NOW_ET=$(TZ=America/New_York date +%H%M)
+          MODE="${{ inputs.mode }}"
+          if [ "$MODE" = "check" ]; then
             python gold_bot.py --check
-          elif [ "${{ github.event_name }}" = "schedule" ] && [ -f "logs/$TODAY.log" ]; then
+          elif [ "$NOW_ET" -lt 0515 ]; then
+            # A run started hours early would hit the 6-hour job limit mid-trade. Skip it, write no log.
+            echo "Too early ($NOW_ET ET). Skipping so the job can't time out mid-trade."
+          elif [ "$MODE" = "run" ] && [ -f "logs/$TODAY.log" ]; then
             echo "Already ran today ($TODAY). Nothing to do."
           else
             python gold_bot.py
