@@ -1,8 +1,9 @@
 # Gold paper bot: runs every weekday on GitHub's servers, so the laptop can be off.
 # PAPER TRADING ONLY. The bot is hard-coded to https://paper-api.alpaca.markets.
 #
-# Started at 06:45 AST every weekday by the relay (relay.yml) with mode=run.
-# GitHub's own timer is not used here: it fired hours late or not at all (27 Nov to 2 Dec 2026).
+# Started by an outside timer (cron-job.org) at 06:45 AST every weekday, which calls
+# GitHub's "run workflow" API with mode=run. GitHub's own scheduler was dropped on
+# 2 Dec 2026 because it fired hours late or not at all (27 Nov to 2 Dec).
 # London window opens 07:00 ET = 08:00 AST in winter / 07:00 AST in summer.
 # The bot exits itself on market holidays and finishes by about 11:00 ET.
 # After each run it saves journal.csv, state.json and logs/ back into this repository.
@@ -13,7 +14,6 @@
 #   force = today's full routine even if today's log exists (manual use only)
 
 name: Gold paper bot
-run-name: "Gold bot: ${{ inputs.mode }}"
 
 on:
   workflow_dispatch:
