@@ -1,0 +1,112 @@
+# Gold bot relay: keeps time so the bot starts at 06:45 AST every weekday.
+# PAPER TRADING ONLY (the trade itself runs in gold-bot.yml).
+#
+# GitHub's own timer fires hours late or not at all, but a run that is already going
+# can start another run straight away. So one relay run is always waiting:
+#   - if today's start (10:45 UTC = 06:45 AST) is less than 5.5 hours away, it waits
+#     until then, starts the trade run, and hands over to a fresh relay run;
+#   - otherwise it waits 5.5 hours and hands over (a job can't last more than 6 hours).
+# A watchdog on GitHub's timer (4 times a day) restarts the relay if it ever breaks.
+# If the relay was down at 06:45 AST and restarts before 09:00 AST, it starts the day late.
+
+name: Gold bot relay
+
+on:
+  schedule:
+    - cron: "23 1,7,13,19 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  watchdog:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Restart the relay if it has stopped
+        run: |
+          ALIVE=$(gh run list --workflow relay.yml --event workflow_dispatch --limit 10 --json status \
+                  --jq '[.[] | select(.status != "completed")] | length')
+          if [ "$ALIVE" -gt 0 ]; then
+            echo "Relay is running. Nothing to do."
+          else
+            echo "Relay has stopped. Restarting it."
+            gh workflow run relay.yml --ref main
+          fi
+
+  relay:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    concurrency:
+      group: gold-relay
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Wait, start today's trade if due, hand over
+        run: |
+          python3 - <<'EOF'
+          import json, subprocess, time
+          from datetime import datetime, timedelta, timezone
+
+          UTC = timezone.utc
+          START = (10, 45)          # 06:45 AST (Trinidad has no daylight saving)
+          LATEST = (13, 0)          # 09:00 AST: a missed start is still worth running until then
+          MAX_WAIT = 330 * 60       # 5.5 hours, under the 350-minute job limit
+
+          def gh(*args):
+              for attempt in range(6):
+                  r = subprocess.run(["gh", *args], capture_output=True, text=True)
+                  if r.returncode == 0:
+                      return r.stdout
+                  print("gh failed, retrying:", r.stderr.strip(), flush=True)
+                  time.sleep(30)
+              raise SystemExit("gh kept failing: " + " ".join(args))
+
+          def trade_started_today():
+              today = datetime.now(UTC).strftime("%Y-%m-%d")
+              runs = json.loads(gh("run", "list", "--workflow", "gold-bot.yml", "--limit", "20",
+                                   "--json", "displayTitle,createdAt"))
+              return any(r["displayTitle"] in ("Gold bot: run", "Gold bot: force")
+                         and r["createdAt"].startswith(today) for r in runs)
+
+          def start_trade():
+              if trade_started_today():
+                  print("Today's trade run already started.", flush=True)
+              else:
+                  print("Starting today's trade run.", flush=True)
+                  gh("workflow", "run", "gold-bot.yml", "--ref", "main", "-f", "mode=run")
+
+          def at(day, hm):
+              return day.replace(hour=hm[0], minute=hm[1], second=0, microsecond=0)
+
+          now = datetime.now(UTC)
+          if now.weekday() < 5 and at(now, START) <= now <= at(now, LATEST):
+              print("Relay started after today's start time. Catching up.", flush=True)
+              start_trade()
+
+          target = at(now, START)
+          while target <= now or target.weekday() >= 5:
+              target = at(target + timedelta(days=1), START)
+          wait = (target - now).total_seconds()
+
+          if wait <= MAX_WAIT:
+              print(f"Next start {target:%a %d %b %H:%M} UTC. Waiting {wait/60:.0f} min.", flush=True)
+              time.sleep(wait)
+              start_trade()
+          else:
+              print(f"Next start {target:%a %d %b %H:%M} UTC is {wait/3600:.1f} h away. "
+                    f"Waiting {MAX_WAIT/60:.0f} min, then handing over.", flush=True)
+              time.sleep(MAX_WAIT)
+
+          print("Handing over to a fresh relay run.", flush=True)
+          gh("workflow", "run", "relay.yml", "--ref", "main")
+          EOF
