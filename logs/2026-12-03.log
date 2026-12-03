@@ -1,0 +1,13 @@
+2026-12-03 06:45:09  Gold bot starting (PAPER) for 2026-12-03
+2026-12-03 06:45:09  Equity $105,500.41 | start $102,859.16 on 2026-11-18 | 1.026x of 2.0x goal
+2026-12-03 06:45:09  Waiting 75 min until London-late window (07:00 ET)
+2026-12-03 08:00:00  London signals {'asia': 1, 'early_london': 1, 'gap': 1} (price 342.00, sip delayed) -> score 3
+2026-12-03 08:00:00  London entry: buy 616 GLD limit near 342.00
+2026-12-03 08:00:04  London filled buy 616 at 342.31
+2026-12-03 10:16:55  LONDON 07:00-09:15 closed: time exit at 342.813978 | P&L $310.45 | equity $105,810.86 (1.029x of 2.0x)
+2026-12-03 10:16:55  NY signals {'asia': 1, 'london': 1, 'gap': 1, 'vs_vwap': 1, 'last30': -1} (price 343.00, sip delayed) -> score 3
+2026-12-03 10:16:55  Waiting 13 min until the open (09:30 ET)
+2026-12-03 10:30:05  NY entry: buy 1108 GLD at market (~343.62)
+2026-12-03 10:30:05  Waiting 90 min until NY window end (watch only) (11:00 ET)
+2026-12-03 12:00:00  watch only: would have made -0.05% before leverage
+2026-12-03 12:00:00  Done for today.
