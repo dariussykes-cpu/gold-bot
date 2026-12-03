@@ -72,11 +72,11 @@ jobs:
               raise SystemExit("gh kept failing: " + " ".join(args))
 
           def trade_started_today():
-              today = datetime.now(UTC).strftime("%Y-%m-%d")
-              runs = json.loads(gh("run", "list", "--workflow", "gold-bot.yml", "--limit", "20",
-                                   "--json", "displayTitle,createdAt"))
-              return any(r["displayTitle"] in ("Gold bot: run", "Gold bot: force")
-                         and r["createdAt"].startswith(today) for r in runs)
+              # Any dispatched trade run created today from 10:40 UTC on counts as today's run.
+              since = datetime.now(UTC).strftime("%Y-%m-%dT10:40")
+              runs = json.loads(gh("run", "list", "--workflow", "gold-bot.yml", "--event", "workflow_dispatch",
+                                   "--limit", "20", "--json", "createdAt"))
+              return any(r["createdAt"] >= since for r in runs)
 
           def start_trade():
               if trade_started_today():
