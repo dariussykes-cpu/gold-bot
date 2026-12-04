@@ -40,8 +40,9 @@ DATA_URL = "https://data.alpaca.markets"
 SYMBOL = "GLD"
 LDN_LEVERAGE = 2.0         # pre-market size, x equity (thinner market, keep smaller)
 AM_LEVERAGE = 4.0          # regular-hours size, x equity (Alpaca intraday max is 4x)
-AM_TRADE = False           # NY window: False = watch only (logs what it would have made, no orders).
-                           # Backtest 17 Nov: -3.5% (90d) and -3.4% (180d) unleveraged, so off until it proves itself.
+AM_TRADE = True            # NY window: True = places real (paper) orders; False = watch only.
+                           # Backtest 17 Nov: -3.5% (90d) and -3.4% (180d) unleveraged. Watch-only 19 Nov to 3 Dec:
+                           # 4 signals, +1.05% total unleveraged. Switched on 4 Dec 2026 at Darius's request.
 STOP_PCT = 1.0             # protective stop, % from entry
 LDN_COST_PCT = 0.05        # assumed round-trip cost in backtests
 AM_COST_PCT = 0.02
@@ -530,7 +531,7 @@ def run_morning(d, o, pc, pax, start_eq, dry):
     px, _ = current_price()
     qty = size(AM_LEVERAGE, px or p915)
     row.update(side=s_txt, qty=qty)
-    log(f"NY entry: {s_txt} {qty} {SYMBOL} at market (~{px})")
+    log(f"NY {'entry' if AM_TRADE else 'watch only (no order)'}: {s_txt} {qty} {SYMBOL} at market (~{px})")
     if not AM_TRADE and px:
         row.update(side=s_txt, qty="", entry=px)
         wait_until(o + timedelta(minutes=90), "NY window end (watch only)")
