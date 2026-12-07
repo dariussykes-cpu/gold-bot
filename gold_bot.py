@@ -24,6 +24,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -547,15 +548,28 @@ def run_morning(d, o, pc, pax, start_eq, dry):
         journal(row)
         return
     stop = (px or p915) * (1 - side * STOP_PCT / 100)
-    try:
-        order = trade_api("POST", "/v2/orders", body={
-            "symbol": SYMBOL, "qty": str(qty), "side": s_txt, "type": "market", "time_in_force": "day",
-            "order_class": "oto", "stop_loss": {"stop_price": f"{stop:.2f}"}})
-    except ApiError as e:
-        row["outcome"] = f"order rejected: {e}"
-        journal(row)
-        log(row["outcome"])
-        return
+    order = None
+    for attempt in range(3):
+        try:
+            order = trade_api("POST", "/v2/orders", body={
+                "symbol": SYMBOL, "qty": str(qty), "side": s_txt, "type": "market", "time_in_force": "day",
+                "order_class": "oto", "stop_loss": {"stop_price": f"{stop:.2f}"}})
+            break
+        except ApiError as e:
+            # Alpaca adds a buffer to market orders (about 3% on shorts) and can report less buying
+            # power than the account endpoint did. Shrink to what it says fits and try again.
+            m = re.search(r'"buying_power":"([\d.]+)".*?"cost_basis":"([\d.]+)"', str(e))
+            if "insufficient buying power" in str(e) and m and attempt < 2:
+                new_qty = int(qty * float(m.group(1)) / float(m.group(2)) * 0.95)
+                log(f"NY order too big for buying power: {qty} -> {new_qty} shares, retrying")
+                qty = new_qty
+                row["qty"] = qty
+                if qty >= 1:
+                    continue
+            row["outcome"] = f"order rejected: {e}"
+            journal(row)
+            log(row["outcome"])
+            return
     f = wait_fill(order["id"], 90)
     if not f:
         row["outcome"] = "no trade: entry not filled"
