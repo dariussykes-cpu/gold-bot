@@ -9,3 +9,5 @@ date,window,score,signals,side,qty,entry,exit,outcome,pnl,equity_after,progress_
 2026-12-03,NY 09:30-11:00,3,"{""asia"": 1, ""london"": 1, ""gap"": 1, ""vs_vwap"": 1, ""last30"": -1}",buy,,343.62,343.45,watch only: would have made -0.05% before leverage,,,
 2026-12-04,LONDON 07:00-09:15,0,"{""asia"": -1, ""early_london"": 1, ""gap"": -1}",,,,,no trade: signals split,,,
 2026-12-04,NY 09:30-11:00,0,"{""asia"": -1, ""london"": 1, ""gap"": -1, ""vs_vwap"": 1, ""last30"": 1}",,,,,no trade: signals split,,,
+2026-12-07,LONDON 07:00-09:15,-3,"{""asia"": -1, ""early_london"": -1, ""gap"": -1}",sell,612,344.62982,343.82,time exit,495.61,106302.1,1.0335
+2026-12-07,NY 09:30-11:00,-5,"{""asia"": -1, ""london"": -1, ""gap"": -1, ""vs_vwap"": -1, ""last30"": -1}",sell,1109,,,"order rejected: HTTP 403: {""buying_power"":""352922.97"",""code"":40310000,""cost_basis"":""393946.09"",""message"":""insufficient buying power""}",,,

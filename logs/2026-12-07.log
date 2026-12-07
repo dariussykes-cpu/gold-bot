@@ -1,0 +1,13 @@
+2026-12-07 06:45:10  Gold bot starting (PAPER) for 2026-12-07
+2026-12-07 06:45:11  Equity $105,806.49 | start $102,859.16 on 2026-11-18 | 1.029x of 2.0x goal
+2026-12-07 06:45:12  Waiting 75 min until London-late window (07:00 ET)
+2026-12-07 08:00:00  London signals {'asia': -1, 'early_london': -1, 'gap': -1} (price 345.44, sip delayed) -> score -3
+2026-12-07 08:00:00  London entry: sell 612 GLD limit near 345.44
+2026-12-07 08:00:05  London filled sell 612 at 344.63
+2026-12-07 10:15:31  LONDON 07:00-09:15 closed: time exit at 343.82 | P&L $495.61 | equity $106,302.10 (1.033x of 2.0x)
+2026-12-07 10:15:31  Waiting 0 min until NY-morning signal check (09:16 ET)
+2026-12-07 10:16:00  NY signals {'asia': -1, 'london': -1, 'gap': -1, 'vs_vwap': -1, 'last30': -1} (price 344.20, sip delayed) -> score -5
+2026-12-07 10:16:01  Waiting 14 min until the open (09:30 ET)
+2026-12-07 10:30:06  NY entry: sell 1109 GLD at market (~344.78)
+2026-12-07 10:30:06  order rejected: HTTP 403: {"buying_power":"352922.97","code":40310000,"cost_basis":"393946.09","message":"insufficient buying power"}
+2026-12-07 10:30:06  Done for today.
