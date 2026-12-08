@@ -1,0 +1,7 @@
+2026-12-08 06:45:13  Gold bot starting (PAPER) for 2026-12-08
+2026-12-08 06:45:13  Equity $106,297.74 | start $102,859.16 on 2026-11-18 | 1.033x of 2.0x goal
+2026-12-08 06:45:14  Waiting 75 min until London-late window (07:00 ET)
+2026-12-08 08:00:00  London signals {'asia': 0, 'early_london': 1, 'gap': 0} (price 346.22, sip delayed) -> score 0
+2026-12-08 08:00:00  Waiting 136 min until NY-morning signal check (09:16 ET)
+2026-12-08 10:16:00  NY signals {'asia': 0, 'london': -1, 'gap': -1, 'vs_vwap': -1, 'last30': 1} (price 345.43, iex live) -> score 0
+2026-12-08 10:16:00  Done for today.
