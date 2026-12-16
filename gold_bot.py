@@ -41,11 +41,11 @@ DATA_URL = "https://data.alpaca.markets"
 SYMBOL = "GLD"
 LDN_LEVERAGE = 2.0         # pre-market size, x equity. 4x considered 16 Dec 2026, Darius kept 2x.
                            # Order is shrunk automatically if Alpaca says it exceeds buying power.
-AM_LEVERAGE = 4.0          # regular-hours size, x equity (Alpaca intraday max is 4x)
-AM_TRADE = False           # NY window: True = places real (paper) orders; False = watch only.
+AM_LEVERAGE = 2.0          # regular-hours size, x equity (Alpaca intraday max is 4x). 4x until 16 Dec 2026.
+AM_TRADE = True            # NY window: True = places real (paper) orders; False = watch only.
                            # Backtest 17 Nov: -3.5% (90d) and -3.4% (180d) unleveraged. Watch-only 19 Nov to 3 Dec:
-                           # 4 signals, +1.05% total unleveraged. Traded 4-15 Dec. Back to watch only 16 Dec 2026
-                           # (Darius) after the 15 Dec backtest found no edge for momentum or fading in NY.
+                           # 4 signals, +1.05% total unleveraged. Traded at 4x 4-15 Dec. 15 Dec backtest: no edge for
+                           # momentum or fading in NY. 16 Dec 2026 Darius chose to keep trading it, now at 2x.
 STOP_PCT = 1.0             # protective stop, % from entry
 LDN_COST_PCT = 0.05        # assumed round-trip cost in backtests
 AM_COST_PCT = 0.02
