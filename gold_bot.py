@@ -39,11 +39,13 @@ DATA_URL = "https://data.alpaca.markets"
 
 # ---- Settings ---------------------------------------------------------------
 SYMBOL = "GLD"
-LDN_LEVERAGE = 2.0         # pre-market size, x equity (thinner market, keep smaller)
+LDN_LEVERAGE = 2.0         # pre-market size, x equity. 4x considered 16 Dec 2026, Darius kept 2x.
+                           # Order is shrunk automatically if Alpaca says it exceeds buying power.
 AM_LEVERAGE = 4.0          # regular-hours size, x equity (Alpaca intraday max is 4x)
-AM_TRADE = True            # NY window: True = places real (paper) orders; False = watch only.
+AM_TRADE = False           # NY window: True = places real (paper) orders; False = watch only.
                            # Backtest 17 Nov: -3.5% (90d) and -3.4% (180d) unleveraged. Watch-only 19 Nov to 3 Dec:
-                           # 4 signals, +1.05% total unleveraged. Switched on 4 Dec 2026 at Darius's request.
+                           # 4 signals, +1.05% total unleveraged. Traded 4-15 Dec. Back to watch only 16 Dec 2026
+                           # (Darius) after the 15 Dec backtest found no edge for momentum or fading in NY.
 STOP_PCT = 1.0             # protective stop, % from entry
 LDN_COST_PCT = 0.05        # assumed round-trip cost in backtests
 AM_COST_PCT = 0.02
@@ -401,6 +403,15 @@ def size(lev, price):
     return int(min(eq * lev, bp * 0.9) // price)
 
 
+def shrink_qty(err, qty):
+    """If Alpaca rejected an order for buying power, return a smaller qty that fits, else None."""
+    m = re.search(r'"buying_power":"([\d.]+)".*?"cost_basis":"([\d.]+)"', str(err))
+    if "insufficient buying power" not in str(err) or not m:
+        return None
+    new_qty = int(qty * float(m.group(1)) / float(m.group(2)) * 0.95)
+    return new_qty if new_qty >= 1 else None
+
+
 def finish(row, start_eq, side, qty, entry, exit_px, outcome):
     pnl = round(side * (exit_px - entry) * qty, 2) if exit_px else ""
     eq = float(trade_api("GET", "/v2/account")["equity"])
@@ -449,7 +460,16 @@ def run_london(d, o, pc, pax, start_eq, dry):
     try:
         for slip in (0.25, 0.50, 0.80):
             ref, _ = current_price()
-            f = limit_order(s_txt, qty, ref or p7, slip, timeout=60)
+            try:
+                f = limit_order(s_txt, qty, ref or p7, slip, timeout=60)
+            except ApiError as e:
+                new_qty = shrink_qty(e, qty)
+                if not new_qty:
+                    raise
+                log(f"London order too big for buying power: {qty} -> {new_qty} shares, retrying")
+                qty = new_qty
+                row["qty"] = qty
+                f = limit_order(s_txt, qty, ref or p7, slip, timeout=60)
             if f or get_position():
                 break
             log(f"Entry not filled at {slip}% limit; re-pricing")
