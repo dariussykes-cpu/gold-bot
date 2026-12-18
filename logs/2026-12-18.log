@@ -1,0 +1,12 @@
+2026-12-18 06:45:16  Gold bot starting (PAPER) for 2026-12-18
+2026-12-18 06:45:16  Equity $106,211.15 | start $102,859.16 on 2026-11-18 | 1.033x of 2.0x goal
+2026-12-18 06:45:17  Waiting 75 min until London-late window (07:00 ET)
+2026-12-18 08:00:00  London signals {'asia': -1, 'early_london': -1, 'gap': -1} (price 334.18, sip delayed) -> score -3
+2026-12-18 08:00:00  London entry: sell 635 GLD limit near 334.18
+2026-12-18 08:00:04  London filled sell 635 at 334.13
+2026-12-18 10:15:21  LONDON 07:00-09:15 closed: time exit at 333.19 | P&L $596.9 | equity $106,808.05 (1.038x of 2.0x)
+2026-12-18 10:15:21  Waiting 1 min until NY-morning signal check (09:16 ET)
+2026-12-18 10:16:00  NY signals {'asia': -1, 'london': -1, 'gap': -1, 'vs_vwap': -1, 'last30': -1} (price 332.91, sip delayed) -> score -5
+2026-12-18 10:16:00  Waiting 14 min until the open (09:30 ET)
+2026-12-18 10:30:07  NY entry: sell 640 GLD at market (~333.27)
+2026-12-18 10:30:10  ERROR: HTTP 500: {"code":50010000,"message":"internal server error occurred"}
