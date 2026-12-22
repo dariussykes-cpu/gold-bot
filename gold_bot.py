@@ -119,6 +119,10 @@ def api(method, base, path, body=None, params=None):
             if e.code == 429 and attempt < 7:
                 time.sleep(15)
                 continue
+            if e.code >= 500 and method == "GET" and attempt < 7:   # reads only: an order must never be sent twice
+                log(f"Server error {e.code}; retrying")
+                time.sleep(10)
+                continue
             raise ApiError(e.code, e.read().decode(errors="replace")) from None
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             if attempt == 7:
@@ -388,6 +392,50 @@ def cancel_open_orders():
             pass
 
 
+def flatten():
+    """Cancel open orders and close any GLD position, retrying until it is gone. Returns the fill price or None."""
+    px = None
+    for _ in range(5):
+        try:
+            cancel_open_orders()
+            time.sleep(2)
+            if not get_position():
+                return px
+            c = trade_api("DELETE", f"/v2/positions/{SYMBOL}")
+            f = wait_fill(c["id"], 300)
+            px = float(f["filled_avg_price"]) if f else px
+        except ApiError as e:
+            log(f"Closing the position failed ({e}); trying again")
+            time.sleep(15)
+    if get_position():
+        log("WARNING: GLD position is STILL OPEN after 5 tries. Close it by hand.")
+    return px
+
+
+def guarded(window, fn, d, o, pc, pax, start_eq, dry):
+    """Run one window; if it crashes, close whatever it left open instead of abandoning it."""
+    try:
+        fn(d, o, pc, pax, start_eq, dry)
+    except Exception as e:
+        if dry:
+            raise
+        log(f"ERROR in {window}: {e}. Cleaning up.")
+        row = {"date": d.isoformat(), "window": window}
+        cancel_open_orders()
+        time.sleep(5)
+        pos = get_position()
+        if not pos:
+            row["outcome"] = f"crashed, nothing left open: {e}"
+            journal(row)
+            log("Nothing left open.")
+            return
+        if now_utc() < o:
+            wait_until(o + timedelta(seconds=5), "the open, to close the position")
+        side, qty, entry = 1 if pos["side"] == "long" else -1, abs(int(float(pos["qty"]))), float(pos["avg_entry_price"])
+        row.update(side="buy" if side == 1 else "sell", qty=qty, entry=entry)
+        finish(row, start_eq, side, qty, entry, flatten(), "closed after a crash")
+
+
 def journal(row):
     new = not JOURNAL.exists()
     with open(JOURNAL, "a", newline="", encoding="utf-8") as f:
@@ -474,6 +522,8 @@ def run_london(d, o, pc, pax, start_eq, dry):
                 break
             log(f"Entry not filled at {slip}% limit; re-pricing")
     except ApiError as e:
+        if e.code >= 500:
+            raise   # the order may exist anyway; guarded() cancels or closes it
         row["outcome"] = f"order rejected: {e}"
         journal(row)
         log(row["outcome"])
@@ -510,10 +560,7 @@ def run_london(d, o, pc, pax, start_eq, dry):
     if exit_px is None and get_position():
         log("London exit limit orders did not fill; closing at the 09:30 open.")
         wait_until(o + timedelta(seconds=5), "the open")
-        cancel_open_orders()
-        c = trade_api("DELETE", f"/v2/positions/{SYMBOL}")
-        f = wait_fill(c["id"], 60)
-        exit_px = float(f["filled_avg_price"]) if f else None
+        exit_px = flatten()
         outcome += " (closed at open)"
     finish(row, start_eq, side, qty, entry, exit_px, outcome)
 
@@ -576,6 +623,8 @@ def run_morning(d, o, pc, pax, start_eq, dry):
                 "order_class": "oto", "stop_loss": {"stop_price": f"{stop:.2f}"}})
             break
         except ApiError as e:
+            if e.code >= 500:
+                raise   # the order may exist anyway; guarded() cancels or closes it
             # Alpaca adds a buffer to market orders (about 3% on shorts) and can report less buying
             # power than the account endpoint did. Shrink to what it says fits and try again.
             m = re.search(r'"buying_power":"([\d.]+)".*?"cost_basis":"([\d.]+)"', str(e))
@@ -590,8 +639,10 @@ def run_morning(d, o, pc, pax, start_eq, dry):
             journal(row)
             log(row["outcome"])
             return
-    f = wait_fill(order["id"], 90)
+    f = wait_fill(order["id"], 300)   # shorts at the open have taken over 4 minutes to fill
     if not f:
+        if get_position():
+            raise RuntimeError("NY entry only partly filled")   # guarded() closes it
         row["outcome"] = "no trade: entry not filled"
         journal(row)
         log(row["outcome"])
@@ -612,11 +663,7 @@ def run_morning(d, o, pc, pax, start_eq, dry):
             break
         time.sleep(20)
     if outcome is None:
-        cancel_open_orders()
-        time.sleep(2)
-        c = trade_api("DELETE", f"/v2/positions/{SYMBOL}")
-        f = wait_fill(c["id"], 60)
-        exit_px = float(f["filled_avg_price"]) if f else None
+        exit_px = flatten()
         outcome = "time exit"
     finish(row, start_eq, side, qty, entry, exit_px, outcome)
 
@@ -660,8 +707,11 @@ def run(dry):
         return
     pc = prev_close(o)
     pax = paxg_bars(o - timedelta(days=2), o)
-    run_london(d, o, pc, pax, start_eq, dry)
-    run_morning(d, o, pc, pax, start_eq, dry)
+    guarded("LONDON 07:00-09:15", run_london, d, o, pc, pax, start_eq, dry)
+    guarded("NY 09:30-11:00", run_morning, d, o, pc, pax, start_eq, dry)
+    if not dry and get_position():
+        log("A position is still open at the end of the day's windows; closing it.")
+        flatten()
     log("Done for today.")
 
 
