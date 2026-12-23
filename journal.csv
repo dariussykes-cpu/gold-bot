@@ -28,3 +28,5 @@ date,window,score,signals,side,qty,entry,exit,outcome,pnl,equity_after,progress_
 2026-12-17,LONDON 07:00-09:15,2,"{""asia"": 1, ""early_london"": 0, ""gap"": 1}",buy,633,336.83,336.13,time exit,-443.1,106215.55,1.0326
 2026-12-17,NY 09:30-11:00,0,"{""asia"": 1, ""london"": -1, ""gap"": 1, ""vs_vwap"": -1, ""last30"": -1}",,,,,no trade: signals split,,,
 2026-12-18,LONDON 07:00-09:15,-3,"{""asia"": -1, ""early_london"": -1, ""gap"": -1}",sell,635,334.13,333.19,time exit,596.9,106808.05,1.0384
+2026-12-23,LONDON 07:00-09:15,0,"{""asia"": 1, ""early_london"": -1, ""gap"": 0}",,,,,no trade: signals split,,,
+2026-12-23,NY 09:30-11:00,-3,"{""asia"": 1, ""london"": -1, ""gap"": -1, ""vs_vwap"": -1, ""last30"": -1}",sell,661,327.92,327.585507,time exit,221.1,108531.47,1.0551

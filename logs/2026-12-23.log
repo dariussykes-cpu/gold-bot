@@ -1,0 +1,11 @@
+2026-12-23 06:45:15  Gold bot starting (PAPER) for 2026-12-23
+2026-12-23 06:45:16  Equity $108,310.37 | start $102,859.16 on 2026-11-18 | 1.053x of 2.0x goal
+2026-12-23 06:45:17  Waiting 75 min until London-late window (07:00 ET)
+2026-12-23 08:00:01  London signals {'asia': 1, 'early_london': -1, 'gap': 0} (price 329.78, sip delayed) -> score 0
+2026-12-23 08:00:01  Waiting 136 min until NY-morning signal check (09:16 ET)
+2026-12-23 10:16:01  NY signals {'asia': 1, 'london': -1, 'gap': -1, 'vs_vwap': -1, 'last30': -1} (price 327.22, sip delayed) -> score -3
+2026-12-23 10:16:01  Waiting 14 min until the open (09:30 ET)
+2026-12-23 10:30:06  NY entry: sell 661 GLD at market (~327.55)
+2026-12-23 10:30:53  NY filled sell 661 at 327.92, stop 330.83
+2026-12-23 12:00:19  NY 09:30-11:00 closed: time exit at 327.585507 | P&L $221.1 | equity $108,531.47 (1.055x of 2.0x)
+2026-12-23 12:00:20  Done for today.
